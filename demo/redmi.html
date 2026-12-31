@@ -15,25 +15,23 @@
     #stage { position: relative; }
     #device {
       position: absolute; transform-origin: top left;
-      width: 396px; height: 880px; box-sizing: content-box; border: 8px solid #18191a;
+      width: 392px; height: 872px; box-sizing: content-box; border: 8px solid #18191a;
       border-radius: 43px; overflow: hidden;
       background: #fcfbf6;
       box-shadow: 0 0 0 2px #797978, 0 0 0 3px #323333, 5px 19px 40px #413a2d2e, 1px 4px 9px #5249352b;
       display: flex; flex-direction: column;
     }
     .status {
-      flex: 0 0 30px;
+      flex: 0 0 40px;
       display: flex; justify-content: space-between; align-items: center;
-      font: 600 13px/1 system-ui; padding: 4px 24px 0;
+      font: 600 14px/1 system-ui; padding: 0 24px;
     }
     .camera {
-      position: absolute; top: 10px; left: calc(50% - 6px);
+      position: absolute; top: 14px; left: calc(50% - 6px);
       width: 12px; height: 12px; border-radius: 50%; background: #121213;
       box-shadow: inset 0 0 0 2px #1e1f21;
     }
     iframe { flex: 1; min-height: 0; width: 100%; display: block; border: 0; }
-    .gesture { display: grid; place-items: center; height: 17px; }
-    .gesture::before { content: ""; width: 124px; height: 4px; background: #31322e; border-radius: 9px; }
     header, nav { position: fixed; top: 24px; }
     header { left: 32px; }
     b { display: block; font-size: 15px; }
@@ -67,7 +65,6 @@
         </div>
         <div class="camera"></div>
         <iframe title="月历交互原型" src="index.html"></iframe>
-        <div class="gesture"></div>
       </div>
     </div>
   </main>
@@ -80,8 +77,8 @@
     const $ = selector => document.querySelector(selector);
     let fit = true;
     function resize() {
-      const w = 412;
-      const h = 896;
+      const w = $('#device').offsetWidth;
+      const h = $('#device').offsetHeight;
       const reserved = matchMedia('(max-width:1040px), (max-height:610px)').matches ? 94 : 34;
       const scale = fit ? Math.min(1, (innerWidth - 34) / w, (innerHeight - reserved) / h) : 1;
       $('#stage').style.cssText = 'width:' + w * scale + 'px;height:' + h * scale + 'px';

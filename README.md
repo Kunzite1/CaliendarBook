@@ -3,7 +3,8 @@
 「日历笔记」是一款竖屏月历应用，支持 Android 和离线 HTML，按 Redmi Note 12 Turbo 的 9∶20 屏幕比例预览。
 
 - **电脑预览**　用浏览器打开 [demo/redmi.html](demo/redmi.html)，可以在原大和适应窗口之间切换。
-- **手机试用**　只需将 [preview/yuejian.html](preview/yuejian.html) 传到手机，用支持 JavaScript 的浏览器打开。
+- **Android 应用**　[构建并安装调试版](#android-构建与真机调试) 后，点桌面的「日历笔记」即可离线使用。
+- **手机浏览器**　将 [preview/yuejian.html](preview/yuejian.html) 传到手机，用支持 JavaScript 的浏览器打开。
 - **直接打开**　[demo/index.html](demo/index.html) 使用同一套竖屏界面，不显示模拟手机边框。
 
 ![月历与当天的待办状态](preview/overview.png)
@@ -19,9 +20,26 @@
 
 ## 预览和数据
 
-原型使用系统默认字体。电脑的模拟屏幕为 396 × 880 个 CSS 像素，按窗口等比例缩放。状态栏、开孔及手势条仅作示意。实际可用空间受系统缩放、浏览器工具栏和输入法影响。截图来自浏览器模拟。
+应用使用系统默认字体。Redmi Note 12 Turbo 真机运行 Android 15，屏幕为 1080 × 2400 像素，系统密度为 440 dpi。当前设置下，应用内月历的可用区域实测为 392 × 832 个 CSS 像素。电脑预览采用同样的可用区域，另留 40 像素模拟状态栏和开孔。上图来自浏览器模拟。系统缩放、导航模式和输入法都会影响实际可用空间。
 
-记录只保存在当前浏览器的本地存储中。不同文件、路径或浏览器的数据可能不互通。新版首次打开时会复制同源旧版中有日期的记事和待办，保留旧版原始数据。部分手机文件预览器会限制脚本或存储，试用时请勿用它保存重要数据。
+Android 应用用系统 WebView 加载随 APK 打包的月历，无需联网。记录仅保存在应用内，和浏览器版各自独立。使用相同签名和包名覆盖安装可以保留记录，清除应用数据或卸载会删除记录。
+
+浏览器版使用本地存储。不同文件、路径或浏览器的数据可能不互通。新版首次打开时会复制同源旧版中有日期的记事和待办，保留旧版原始数据。部分手机文件预览器会限制脚本或存储，试用时请勿用它保存重要数据。
+
+## Android 构建与真机调试
+
+本机使用 JDK 21、Android SDK Platform 35、Build Tools 35.0.0、Platform Tools 和 Python 3.9 以上版本。安装 SDK 后设置 `ANDROID_HOME`，并将 `$ANDROID_HOME/platform-tools` 加入 `PATH`。在仓库根目录执行以下命令，手机需开启 USB 调试并授权这台电脑。
+
+```sh
+cd android
+./gradlew assembleDebug lintDebug
+adb -d install -r build/outputs/apk/debug/CaliendarBook-debug.apk
+adb -d shell am start -n com.kunzite1.caliendarbook.debug/com.kunzite1.caliendarbook.MainActivity
+```
+
+Gradle Wrapper 固定使用 8.11.1。首次构建需要下载依赖，缓存完整后可用 `./gradlew --offline assembleDebug` 离线打包。每次构建都会按需从 `demo/` 生成内置页面。
+
+只调整网页时，可在仓库根目录运行 `python3 demo/usb_preview.py --check`。脚本通过 USB 在手机浏览器打开本机预览，用独立的测试数据检查翻月、六行月历和待办操作，再回到正常预览。改完代码后刷新手机页面即可查看效果。按 Ctrl+C 结束预览并移除端口转发。
 
 ## 应用图标
 
