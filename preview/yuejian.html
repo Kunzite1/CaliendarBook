@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#fcfbf6">
+  <title>月历手账</title>
+  <style>
+:root {
+  color-scheme: light;
+  --paper: #fcfbf6;
+  --ink: #292a29;
+  --red: #be4635;
+  --blue: #285784;
+  --subtle: #74756e;
+  --rule: #dbd9d0;
+  --soft: #f3f1e9;
+  --pale: #faeae4;
+  --bar: calc(clamp(68px, 9dvh, 84px) + env(safe-area-inset-top));
+  --width: 540px;
+  font: 100%/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: #edede9;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h2, p { margin: 0; }
+body { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body:has(dialog[open]) { overflow: hidden; }
+button, input, textarea { color: inherit; font: inherit; }
+button {
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  transition: background-color .15s, color .15s;
+}
+button:disabled { cursor: default; opacity: .48; }
+button:active:not(:disabled) { background-color: #eeece4; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.icon { height: 21px; width: 21px; flex: none; vertical-align: middle; }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; }
+.black { color: var(--ink); }
+.blue { color: var(--blue); }
+.red, .weekend { color: var(--red); }
+.muted { color: var(--subtle); font-size: .9rem; }
+.primary {
+  background: var(--red);
+  color: white;
+  border-radius: 10px;
+  padding: 0 20px;
+  min-width: 86px;
+  min-height: 44px;
+  font-size: .95rem;
+  font-weight: 550;
+}
+.primary:active:not(:disabled) { background: #9f3324; }
+.book {
+  background: var(--paper);
+  max-width: var(--width);
+  min-height: 100dvh;
+  margin: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.toolbar, .paging, .sheet-header, .form-end, .pen-tools, .kind, .ink-tools, h2 {
+  display: flex;
+  align-items: center;
+}
+.toolbar { height: var(--bar); padding: env(safe-area-inset-top) 8px 0 16px; }
+.month-title { gap: 10px; min-height: 48px; }
+#month-number { font-size: 2.55rem; font-weight: 570; line-height: 1; letter-spacing: -.05em; }
+.year-group { display: grid; gap: 2px; justify-items: start; }
+.year { display: flex; align-items: center; gap: 3px; font-size: .95rem; font-weight: 550; }
+.year .icon { width: 15px; height: 15px; }
+#english { font-size: .65rem; letter-spacing: .08em; line-height: 1.3; color: var(--subtle); }
+.paging { margin-left: auto; margin-right: 7px; }
+.paging .icon { width: 18px; }
+.today-btn { padding: 0 13px; height: 34px; border: 1px solid #cccac2; border-radius: 9px; font-size: .87rem; }
+
+#calendar {
+  display: flex;
+  flex-direction: column;
+  height: max(500px, calc(100dvh - var(--bar) - env(safe-area-inset-bottom)));
+  border-top: 1px solid var(--rule);
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+}
+#weekdays, #days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#weekdays {
+  flex: none;
+  height: 37px;
+  align-items: center;
+  text-align: center;
+  font-size: .82rem;
+  font-weight: 550;
+  background: var(--soft);
+  border-bottom: 1px solid var(--rule);
+}
+#days { flex: 1; min-height: 0; grid-template-rows: repeat(var(--weeks), minmax(0, 1fr)); }
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 2px 2px;
+  gap: 6px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.day:nth-child(7n) { border-right: none; }
+.day-heading { display: flex; justify-content: center; align-items: center; gap: 3px; height: 26px; }
+.num { font-size: min(4.35vw, 1.125rem); font-weight: 530; line-height: 1; }
+.lunar { color: var(--subtle); font-size: min(2.76vw, .75rem); line-height: 1; letter-spacing: -.03em; }
+.lunar:empty, .suffix { display: none; }
+.holiday { color: var(--red); }
+.outside { background: #f6f5ef; }
+.outside > span { opacity: .44; }
+.today { background: #fbefe9; }
+.today .num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: min(6.6vw, 26px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: white;
+  background: var(--red);
+  font-size: min(3.9vw, 1rem);
+  font-weight: 600;
+}
+.entries {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+  font-size: clamp(.705rem, calc(3.5vw - 1.3px), 1rem);
+  line-height: 1.5;
+}
+.large .entries { font-size: clamp(.94rem, 4vw, 1.125rem); }
+.entry {
+  touch-action: pinch-zoom;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.entry + .entry { padding-top: 3px; }
+.entry.compact-line { -webkit-line-clamp: 1; }
+.entry.fold { display: none; }
+.overflow { display: block; font-size: .75rem; line-height: 15px; color: var(--subtle); }
+.day.drop { box-shadow: inset 0 0 0 2px var(--red); background: var(--pale); }
+
+.record-row { display: flex; align-items: center; min-height: 50px; border-bottom: 1px solid #dfded6; }
+.row-text {
+  flex: 1;
+  display: block;
+  text-align: start;
+  min-width: 0;
+  padding-block: 10px;
+  min-height: 49px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tick { width: 44px; height: 48px; margin-left: -7px; }
+.tick span {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #bfc0bc;
+  border-radius: 5px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+}
+.tick .icon { visibility: hidden; color: white; width: 16px; height: 16px; }
+.tick[aria-checked=true] span { background: #c1c2bf; border-color: #c1c2bf; }
+.tick[aria-checked=true] .icon { visibility: visible; }
+.done .row-text, .entry.done { color: #8c8d87; text-decoration: line-through; text-decoration-thickness: 1px; }
+.drag-label {
+  position: fixed;
+  padding: 6px 12px;
+  max-width: 180px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  border-radius: 6px;
+  pointer-events: none;
+  transform: translate(-50%, -135%);
+  box-shadow: 0 3px 12px #30261330;
+  background: var(--paper);
+  z-index: 6;
+}
+
+/* Date editor and settings */
+.month-picker button[aria-pressed=true] { background: var(--pale); color: var(--red); font-weight: 600; }
+.bullet { width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin: 0 19px 0 11px; flex: none; }
+dialog {
+  background: var(--paper);
+  border: none;
+  border-radius: 20px 20px 0 0;
+  margin: auto auto 0;
+  width: min(var(--width), 100%);
+  max-width: none;
+  max-height: 96dvh;
+  color: var(--ink);
+  box-shadow: 0 16px 90px #28231330;
+  padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: #2b292348; }
+.sheet-header { justify-content: space-between; margin-bottom: 15px; }
+.sheet-header h2 { outline: none; font-size: 1.08rem; font-weight: 600; flex-wrap: wrap; gap: 4px 12px; }
+.sheet-header .icon-btn { margin-right: -10px; color: #656661; }
+.sheet-header small { color: var(--subtle); font: .84rem system-ui; letter-spacing: 0; }
+.date-field { min-height: 40px; display: inline-flex; align-items: center; gap: 4px; position: relative; }
+.date-field .icon { width: 17px; }
+.date-field input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.date-field input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.date-field:focus-within { outline: 1px solid var(--blue); }
+#related:not(:empty) { max-height: 39dvh; scrollbar-width: thin; margin-bottom: 19px; overflow-y: auto; }
+#editor textarea:focus { box-shadow: 0 1px 0 var(--red); }
+#editor textarea {
+  border: 0;
+  resize: none;
+  padding: 0;
+  margin: 12px 0 24px;
+  outline: 0;
+  display: block;
+  width: 100%;
+  background: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), var(--rule) calc(2.1rem - 1px) 2.1rem);
+  line-height: 2.1rem;
+}
+.pen-tools { justify-content: space-between; gap: 5px; }
+.kind { padding: 3px; border-radius: 9px; background: #edece5; }
+.kind button { font-size: .88rem; height: 35px; padding: 0 14px; color: #62615c; }
+.kind button[aria-pressed=true] { background: #fffefa; box-shadow: 0 1px 3px #30281914; border-radius: 6px; color: var(--ink); font-weight: 550; }
+.ink { width: 44px; height: 44px; }
+.ink::before { content: ''; width: 19px; height: 19px; background: currentColor; border-radius: 50%; }
+.ink[aria-pressed=true]::before { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.6px currentColor; }
+.form-end { gap: 18px; }
+.cancel { padding: 8px; margin-left: auto; }
+.delete, .text-action, .back-today { color: var(--red); padding: 10px 0; }
+.year-picker { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
+.year-picker b { font-size: 1.3rem; }
+.month-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.month-picker button { height: 45px; border-radius: 8px; }
+.back-today { display: block; margin: 20px auto 0; padding: 6px 15px; }
+.pref { display: flex; height: 56px; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.pref input { appearance: none; width: 43px; height: 25px; border-radius: 16px; padding: 3px; margin: 0; background: #cecec5; cursor: pointer; }
+.pref input::before { content: ''; display: block; border-radius: 50%; width: 19px; height: 19px; background: white; transition: transform .2s; }
+.pref input:checked { background: var(--red); }
+.pref input:checked::before { transform: translateX(18px); }
+.settings p { margin-top: 18px; }
+#toast {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  background: #373732;
+  color: white;
+  padding: 11px 21px;
+  font-size: .92rem;
+  border-radius: 11px;
+  box-shadow: 0 5px 20px #2222;
+}
+#toast button { pointer-events: auto; margin-left: 20px; color: #ffce98; font-weight: 600; }
+
+@media (hover:hover) {
+  .primary:hover { color: white; background: #ad3929; }
+  .icon-btn:hover, .today-btn:hover, .month-picker button:hover, .day:hover { background: #eeece4; }
+  .entry:hover { cursor: grab; }
+  .tick:hover span { border-color: #92948e; }
+  .row-text:hover { color: var(--red); }
+}
+@media (max-width: 375px) {
+  .toolbar { padding-inline: 11px 4px; }
+  .month-title { gap: 7px; }
+  #month-number { font-size: 2.15rem; }
+  .year { font-size: .86rem; }
+  #english { font-size: .56rem; }
+  .paging { margin-right: 0; }
+  .paging .icon-btn { width: 36px; }
+  .today-btn { padding: 0 10px; }
+  .day { padding-inline: 1px; }
+  .entries { letter-spacing: -.02em; }
+  .ink { width: 38px; }
+}
+@media (max-height: 680px) {
+  .day { padding-top: 4px; gap: 3px; }
+  .day-heading { height: 23px; }
+  .entry + .entry { padding-top: 1px; }
+}
+@media (max-height: 530px) {
+  dialog { padding-block: 12px; }
+  .sheet-header { margin-bottom: 4px; }
+  #editor textarea { margin: 3px 0 12px; max-height: 4.2rem; }
+  #related:not(:empty) { max-height: 19dvh; margin-bottom: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: open-sheet .18s ease-out; }
+  @keyframes open-sheet {
+    from { opacity: .45; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+</style>
+</head>
+<body>
+  <div class="book">
+    <header class="toolbar">
+      <button class="month-title" data-action="months" title="选择年月">
+        <span id="month-number"></span>
+        <span class="year-group">
+          <span class="year"><span id="year-number"></span><span data-icon="down"></span></span>
+          <span id="english" aria-hidden="true"></span>
+        </span>
+      </button>
+      <div class="paging"></div>
+      <button class="icon-btn" data-action="settings" data-icon="settings" aria-label="显示设置" title="显示设置"></button>
+    </header>
+    <main id="calendar" aria-label="月历">
+      <div id="weekdays"></div>
+      <div id="days"></div>
+    </main>
+  </div>
+
+  <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+<script>
+const paths = {
+  settings: '<path d="M9.5 3.5 10 2h4l.5 1.5 2.2 1.3 1.7-.3 2 3.5-1.2 1.4v.3a8 8 0 0 1 0 4.6v.3l1.2 1.4-2 3.5-1.7-.3-2.2 1.3L14 22h-4l-.5-1.5-2.2-1.3-1.7.3-2-3.5 1.2-1.4v-.3a8 8 0 0 1 0-4.6v-.3L3.6 8l2-3.5 1.7.3Z"/><circle cx="12" cy="12" r="3.4"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  left: '<path d="m15 5-7 7 7 7"/>',
+  right: '<path d="m9 5 7 7-7 7"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  check: '<path stroke-width="2.7" d="m5 12 4.5 4.5L19 7"/>',
+  bin: '<path d="M3 6h18M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M9 6V3h6v3m-5 5v6m4-6v6"/>',
+};
+
+function icon(name) {
+  return `<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+}
+</script>
+<script>
+// Store civil dates as YYYY-MM-DD. Never pass a date-only string to the UTC parser.
+const pad = n => String(n).padStart(2, '0');
+const dateKey = d => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
+const localDate = key => new Date(key + 'T12:00:00');
+const currentDate = () => dateKey(new Date());
+const monthOf = key => key.slice(0, 7);
+const weekCN = [...'日一二三四五六'];
+const monthEN = 'January February March April May June July August September October November December'.toUpperCase().split(' ');
+
+function shiftMonth(month, offset) {
+  const d = localDate(month + '-01');
+  d.setMonth(d.getMonth() + offset);
+  return monthOf(dateKey(d));
+}
+
+function monthCells(month, firstDay) {
+  const day = localDate(month + '-01');
+  const leading = (day.getDay() - firstDay + 7) % 7;
+  const last = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
+  const count = Math.ceil((last + leading) / 7) * 7;
+  day.setDate(1 - leading);
+  return Array.from({ length: count }, () => {
+    const key = dateKey(day);
+    day.setDate(day.getDate() + 1);
+    return key;
+  });
+}
+
+const lunarFormat = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'short', day: 'numeric' });
+const lunarDays = '初一 初二 初三 初四 初五 初六 初七 初八 初九 初十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十 廿一 廿二 廿三 廿四 廿五 廿六 廿七 廿八 廿九 三十'.split(' ');
+const annual = { '01-01': '元旦', '05-01': '劳动节', '06-01': '儿童节', '10-01': '国庆节', '12-25': '圣诞节' };
+const lunarFestivals = { 正月初一: '春节', 正月十五: '元宵节', 五月初五: '端午节', 七月初七: '七夕', 八月十五: '中秋节', 九月初九: '重阳节' };
+
+function dayInfo(key) {
+  let lunar = '', short = '';
+  if (lunarFormat.resolvedOptions().calendar === 'chinese') {
+    const parts = lunarFormat.formatToParts(localDate(key));
+    const month = parts.find(p => p.type === 'month').value.replace('十一月', '冬月').replace('十二月', '腊月');
+    const day = Number(parts.find(p => p.type === 'day').value);
+    lunar = month + lunarDays[day - 1];
+    short = day === 1 ? month : lunarDays[day - 1];
+  }
+  const festival = annual[key.slice(5)] || lunarFestivals[lunar];
+  return { lunar, short, festival };
+}
+
+// One initial spread, with a few entries over the page. The example set is removable.
+function exampleBook(month) {
+  let serial = 0;
+  const examples = [];
+  const add = (date, text, ink = 'black', type = 'note', done = false) =>
+    examples.push({ id: 'example-' + serial++, date, text, ink, type, done, sample: true });
+  const at = (day, ...args) => add(month + '-' + pad(day), ...args);
+  const december = month.endsWith('-12');
+  const last = localDate(shiftMonth(month, 1) + '-01');
+  last.setDate(0);
+
+  at(1, '月初例会', 'blue');
+  at(1, '交房租', 'black', 'todo', true);
+  at(3, '方案初稿', 'red', 'todo');
+  at(4, '下班游泳', 'blue');
+  at(5, '山野徒步', 'black');
+  at(7, '项目周会', 'blue');
+  at(7, '取快递', 'black', 'todo', true);
+  at(8, '牙齿复查', 'red');
+  at(10, '整理资料', 'black', 'todo');
+  at(10, '打羽毛球', 'blue');
+  at(12, '小满生日', 'red');
+  at(13, '看展', 'blue');
+  at(14, '组内分享', 'blue');
+  at(16, '设计评审', 'red', 'note');
+  at(16, '寄样品', 'black', 'todo');
+  at(17, '夜跑5km', 'blue');
+  at(19, '约阿南', 'black');
+  at(21, '项目周会', 'blue');
+  at(21, '报销', 'black', 'todo');
+  at(22, '回家吃饭', 'black');
+  at(24, '买礼物', 'red', 'todo');
+  at(25, '朋友聚餐', 'blue');
+  at(27, '扫街拍照', 'black');
+  at(28, december ? '年终总结' : '月末总结', 'red', 'todo');
+  if (last.getDate() >= 30) at(29, '大扫除', 'blue', 'todo');
+  if (last.getDate() >= 29) at(last.getDate(), december ? '跨年夜' : '看演出', 'red');
+  const next = shiftMonth(month, 1);
+  add(next + '-02', '家庭出游', 'blue');
+  add(next + '-05', '新项目启动', 'red');
+  return examples;
+}
+</script>
+<script>
+'use strict';
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const escapeText = text => String(text).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sheet = $('#sheet');
+const days = $('#days');
+const toast = $('#toast');
+const storageKey = 'caliendarbook.demo.2';
+const defaultPrefs = { lunar: true, large: false, sunday: false };
+let month = monthOf(currentDate());
+let storageAvailable = true;
+function loadBook() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) return JSON.parse(saved);
+
+    // Leave the old prototype's data untouched and copy only dated notes and tasks.
+    const previous = JSON.parse(localStorage.getItem('caliendarbook.demo.1'));
+    if (previous) {
+      const prefs = { ...defaultPrefs };
+      for (const key of Object.keys(prefs)) prefs[key] = previous.prefs[key] ?? prefs[key];
+      const entries = previous.entries
+        .filter(entry => entry.type === 'note' || entry.type === 'todo')
+        .map(({ id, date, text, ink, type, done, sample }) => ({ id, date, text, ink, type, done, sample }));
+      return { prefs, entries };
+    }
+  } catch {
+    storageAvailable = false;
+  }
+  return { prefs: { ...defaultPrefs }, entries: exampleBook(month) };
+}
+const data = loadBook();
+
+let toastTimer;
+function notify(text, undo) {
+  clearTimeout(toastTimer);
+  (sheet.open ? sheet : document.body).append(toast);
+  toast.textContent = text;
+  if (undo) {
+    const button = document.createElement('button');
+    button.textContent = '撤销';
+    button.onclick = () => { undo(); toast.hidden = true; };
+    toast.append(button);
+  }
+  toast.hidden = false;
+  toastTimer = setTimeout(() => { toast.hidden = true; }, undo ? 4800 : 2400);
+}
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    storageAvailable = true;
+  } catch {
+    storageAvailable = false;
+  }
+}
+
+const recordsOn = key => data.entries.filter(entry => entry.date === key);
+const findRecord = id => data.entries.find(entry => entry.id === id);
+const titleFor = date => {
+  const d = localDate(date);
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日　周${weekCN[d.getDay()]}`;
+};
+function iconButton(action, name, label) {
+  return `<button type="button" class="icon-btn" data-action="${action}" aria-label="${label}" title="${label}">${icon(name)}</button>`;
+}
+
+for (const el of $$('[data-icon]')) el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
+$('.paging').innerHTML = iconButton('prev', 'left', '上个月') +
+  '<button class="today-btn" data-action="today">今天</button>' + iconButton('next', 'right', '下个月');
+
+function recordRow(item) {
+  const check = item.type === 'todo'
+    ? `<button type="button" class="tick" role="checkbox" aria-checked="${item.done}"
+        aria-label="${escapeText(item.text)}" data-check="${item.id}"><span>${icon('check')}</span></button>`
+    : `<span class="bullet ${item.ink}"></span>`;
+  return `<div class="record-row ${item.done ? 'done' : ''}">${check}
+    <button type="button" class="row-text ${item.ink}" data-edit="${item.id}">${escapeText(item.text)}</button>
+  </div>`;
+}
+
+function cellHTML(key, today) {
+  const d = localDate(key);
+  const other = monthOf(key) !== month;
+  const { short, festival } = dayInfo(key);
+  const items = recordsOn(key);
+  const classes = ['day', other ? 'outside' : '', [0, 6].includes(d.getDay()) ? 'weekend' : '', key === today ? 'today' : ''];
+  const notes = items.map(item =>
+    `<span class="entry ${item.ink} ${item.done ? 'done' : ''}" data-record="${item.id}">${escapeText(item.text)}</span>`
+  ).join('');
+  return `<button class="${classes.join(' ')}" data-date="${key}" ${key < '1901-01-01' || key > '2099-12-31' ? 'disabled' : ''} ${key === today ? 'aria-current="date"' : ''}
+      aria-label="${titleFor(key)}，${items.length} 条记录">
+    <span class="day-heading">
+      <span class="num">${d.getDate()}</span>
+      <span class="lunar ${festival ? 'holiday' : ''}">${festival ? festival.replace(/(.{2})节$/, '$1<span class="suffix">节</span>') : (data.prefs.lunar ? short : '')}</span>
+    </span>
+    <span class="entries">${notes}</span>
+  </button>`;
+}
+
+function renderGrid() {
+  const start = data.prefs.sunday ? 0 : 1;
+  const today = currentDate();
+  const cells = monthCells(month, start);
+  $('#weekdays').innerHTML = weekCN.map((_, index) => {
+    const i = (index + start) % 7;
+    return `<span class="${i === 0 || i === 6 ? 'weekend' : ''}">周${weekCN[i]}</span>`;
+  }).join('');
+  days.style.setProperty('--weeks', cells.length / 7);
+  days.innerHTML = cells.map(key => cellHTML(key, today)).join('');
+  fitEntries();
+}
+
+// Reserve a line for the remaining count when the date cell fills up.
+function fitEntries() {
+  for (const el of $$('.overflow')) el.remove();
+  for (const el of $$('.entry.fold, .entry.compact-line')) el.classList.remove('fold', 'compact-line');
+  const sizes = $$('.entries').map(group => ({
+    group, height: group.clientHeight,
+    items: [...group.children].map(el => ({ el, height: el.offsetHeight }))
+  }));
+  for (const { group, height, items } of sizes) {
+    if (!items.length || items.reduce((n, i) => n + i.height, 0) <= height) continue;
+    let used = 0, shown = 0;
+    for (const item of items) {
+      if (used + item.height > height - 16 && shown) break;
+      used += item.height;
+      shown++;
+    }
+    if (shown < items.length) {
+      if (used + 16 > height) group.firstElementChild.classList.add('compact-line');
+      for (const item of items.slice(shown)) item.el.classList.add('fold');
+      group.insertAdjacentHTML('beforeend', `<span class="overflow">+${items.length - shown}</span>`);
+    }
+  }
+}
+new ResizeObserver(fitEntries).observe(days);
+
+function render() {
+  const [year, m] = month.split('-');
+  document.body.classList.toggle('large', !!data.prefs.large);
+  $('.month-title').setAttribute('aria-label', `${year} 年 ${Number(m)} 月，选择年月`);
+  $('#year-number').textContent = year + ' 年';
+  $('#month-number').textContent = m;
+  $('#english').textContent = monthEN[Number(m) - 1];
+  renderGrid();
+}
+
+function goTo(next) {
+  if (next < '1901-01' || next > '2099-12') return;
+  const direction = next.localeCompare(month);
+  month = next;
+  render();
+  window.scrollTo(0, 0);
+  if (direction && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('#calendar').animate([{ opacity: .5, transform: `translateX(${direction * 12}px)` }, { opacity: 1, transform: 'none' }], { duration: 190 });
+  }
+}
+
+function refresh() {
+  persist();
+  render();
+  if (!storageAvailable) notify('浏览器存储不可用，本次修改仅在当前页面保留');
+}
+
+function showSheet(name, title, content) {
+  document.body.append(toast);
+  toast.hidden = true;
+  delete sheet.dataset.modified;
+  sheet.className = name;
+  sheet.innerHTML = `<header class="sheet-header"><h2 id="sheet-title">${title}</h2>
+    ${iconButton('close', 'close', '关闭')}</header>${content}`;
+  if (!sheet.open) sheet.showModal();
+  sheet.scrollTop = 0;
+}
+
+function showMonths(year = Number(month.slice(0, 4))) {
+  showSheet('picker', '选择年月', `
+    <div class="year-picker">${iconButton('year-back', 'left', '上一年')}<b id="pick-year">${year}</b>${iconButton('year-next', 'right', '下一年')}</div>
+    <div class="month-picker">${monthEN.map((_, index) => {
+      const key = year + '-' + pad(index + 1);
+      return `<button aria-pressed="${month === key}" data-month="${key}">${index + 1} 月</button>`;
+    }).join('')}</div>
+    <button class="back-today" data-action="today">回到今天</button>`);
+}
+
+function showSettings() {
+  const options = { lunar: '显示农历', large: '放大格内文字', sunday: '周日作为每周第一天' };
+  showSheet('settings', '显示设置', Object.entries(options).map(([name, label]) =>
+    `<label class="pref">${label}<input type="checkbox" role="switch" data-pref="${name}" ${data.prefs[name] ? 'checked' : ''}></label>`
+  ).join('') + `
+    <p class="muted">${storageAvailable ? '记录保存在当前浏览器中。' : '浏览器存储不可用，关闭后记录将丢失。'}</p>
+    ${data.entries.some(entry => entry.sample)
+    ? '<button class="text-action" data-action="clear">清除未改动的示例记录</button>' : ''}`);
+}
+
+function dayTitle(key) {
+  const { lunar, festival } = dayInfo(key);
+  const year = key.slice(0, 4) === currentDate().slice(0, 4) ? '' : key.slice(0, 4) + ' 年 ';
+  return `<label class="date-field">${year}${titleFor(key)}${icon('down')}
+    <input type="date" aria-label="调整日期" min="1901-01-01" max="2099-12-31" value="${key}"></label>
+    <small>${[data.prefs.lunar && lunar, festival].filter(Boolean).join(' · ')}</small>`;
+}
+
+const inks = { black: '墨黑', blue: '蓝墨', red: '朱红' };
+function penTools(item) {
+  return `<div class="pen-tools">
+    <div class="kind">
+      <button type="button" data-kind="note" aria-pressed="${item.type === 'note'}">记事</button>
+      <button type="button" data-kind="todo" aria-pressed="${item.type === 'todo'}">待办</button>
+    </div>
+    <div class="ink-tools">
+      ${Object.entries(inks).map(([ink, name]) =>
+        `<button type="button" data-ink="${ink}" class="ink ${ink}" aria-label="${name}" title="${name}" aria-pressed="${item.ink === ink}"></button>`).join('')}
+    </div>
+  </div>`;
+}
+
+function openEditor(key, original = null) {
+  const draft = original ? { ...original } : { date: key, type: 'note', ink: 'black', done: false, text: '' };
+  showSheet('editor', dayTitle(key), `
+    ${original ? '' : '<div id="related"></div>'}
+    <form id="editor">
+      ${penTools(draft)}
+      <textarea aria-label="记录内容" placeholder="写下这一天的事…" required rows="3" maxlength="240"></textarea>
+      <div class="form-end">
+        ${original ? '<button type="button" class="delete">' + icon('bin') + '删除</button>' : ''}
+        <button type="button" class="cancel" data-action="close">取消</button>
+        <button class="primary" type="submit">保存</button>
+      </div>
+    </form>`);
+  const form = $('#editor'), input = form.querySelector('textarea');
+  input.value = draft.text;
+  function updateForm() {
+    form.querySelector('[type=submit]').disabled = !input.value.trim();
+    input.className = draft.ink;
+  }
+  if (!original) renderRelated(key);
+  input.oninput = () => {
+    if (input.value !== draft.text) sheet.dataset.modified = 'yes';
+    else delete sheet.dataset.modified;
+    updateForm();
+  };
+  updateForm();
+  $('#sheet-title').onchange = event => {
+    if (event.target.value && event.target.validity.valid) draft.date = event.target.value;
+    $('#sheet-title').innerHTML = dayTitle(draft.date);
+    if (!original) renderRelated(draft.date);
+  };
+  form.onclick = event => {
+    const btn = event.target.closest('[data-kind], [data-ink]');
+    if (!btn) return;
+    const option = btn.dataset.kind ? 'kind' : 'ink';
+    draft[option === 'kind' ? 'type' : 'ink'] = btn.dataset[option];
+    form.querySelectorAll('[data-' + option + ']').forEach(el => el.setAttribute('aria-pressed', el === btn));
+    updateForm();
+  };
+  if (original) $('.delete').onclick = () => {
+    const index = data.entries.indexOf(original);
+    data.entries.splice(index, 1);
+    sheet.close();
+    refresh();
+    notify('已删除', () => {
+      data.entries.splice(index, 0, original);
+      refresh();
+    });
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    draft.text = input.value.trim();
+    if (!draft.text) return;
+    draft.sample = false;
+    if (draft.type !== 'todo') draft.done = false;
+    if (original) Object.assign(original, draft);
+    else data.entries.push({ ...draft, id: Date.now().toString(36) });
+    month = monthOf(draft.date);
+    sheet.close();
+    refresh();
+    if (storageAvailable) notify('已保存');
+  };
+  if (original || !recordsOn(key).length) input.focus();
+  else {
+    const heading = $('#sheet-title');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
+function renderRelated(key) {
+  $('#related').innerHTML = recordsOn(key).map(recordRow).join('');
+}
+
+function checkItem(item) {
+  item.done = !item.done;
+  item.sample = false;
+  refresh();
+  if ($('#related')) renderRelated(item.date);
+}
+
+const actions = {
+  prev: () => goTo(shiftMonth(month, -1)),
+  next: () => goTo(shiftMonth(month, 1)),
+  today: () => { sheet.close(); goTo(monthOf(currentDate())); },
+  months: () => showMonths(),
+  'year-back': () => showMonths(Math.max(1901, Number($('#pick-year').textContent) - 1)),
+  'year-next': () => showMonths(Math.min(2099, Number($('#pick-year').textContent) + 1)),
+  settings: showSettings,
+  close: () => sheet.close(),
+  clear: () => {
+    const previous = data.entries;
+    data.entries = previous.filter(item => !item.sample);
+    refresh();
+    showSettings();
+    notify('已清除示例', () => { data.entries = previous; refresh(); showSettings(); });
+  }
+};
+
+document.addEventListener('click', event => {
+  const target = event.target.closest('button');
+  if (!target) return;
+  const args = target.dataset;
+  if (args.action) actions[args.action]?.();
+  else if (args.month) { sheet.close(); goTo(args.month); }
+  else if (args.date) openEditor(args.date);
+  else if (args.edit) {
+    const item = findRecord(args.edit);
+    openEditor(item.date, item);
+  } else if (args.check) checkItem(findRecord(args.check));
+});
+sheet.addEventListener('change', event => {
+  const name = event.target.dataset.pref;
+  if (!name) return;
+  data.prefs[name] = event.target.checked;
+  refresh();
+});
+sheet.addEventListener('click', event => {
+  if (event.target !== sheet || sheet.dataset.modified) return;
+  const { top, bottom, left, right } = sheet.getBoundingClientRect();
+  if (event.clientY < top || event.clientY > bottom || event.clientX < left || event.clientX > right) sheet.close();
+});
+document.addEventListener('keydown', event => {
+  if (sheet.open || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'ArrowLeft') actions.prev();
+  if (event.key === 'ArrowRight') actions.next();
+});
+
+render();
+persist();
+if (!storageAvailable) notify('此浏览器不能保存记录，仅可临时体验');
+
+// A horizontal swipe turns the page. Holding a line first picks up just that record.
+let gesture = null;
+let blockTap = false;
+function pointAt(event) {
+  const { clientX: x, clientY: y } = event;
+  const target = document.elementFromPoint(x, y)?.closest('.day');
+  gesture.label.style.left = x + 'px';
+  gesture.label.style.top = y + 'px';
+  gesture.target?.classList.remove('drop');
+  target?.classList.add('drop');
+  gesture.target = target;
+}
+
+function endGesture() {
+  if (!gesture) return;
+  clearTimeout(gesture.hold);
+  gesture.label?.remove();
+  gesture.target?.classList.remove('drop');
+  gesture = null;
+}
+
+days.addEventListener('contextmenu', event => event.preventDefault());
+days.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return endGesture();
+  blockTap = false;
+  const entry = event.target.closest('[data-record]');
+  const item = entry && findRecord(entry.dataset.record);
+  gesture = { x: event.clientX, y: event.clientY, id: event.pointerId, item };
+  if (item) {
+    gesture.hold = setTimeout(() => {
+      const label = document.createElement('span');
+      label.className = 'drag-label ' + item.ink;
+      label.textContent = item.text;
+      document.body.append(label);
+      gesture.label = label;
+      days.setPointerCapture(event.pointerId);
+      pointAt(event);
+    }, 430);
+  }
+});
+days.addEventListener('pointermove', event => {
+  if (event.pointerId !== gesture?.id) return;
+  if (gesture.label) return pointAt(event);
+  if (Math.hypot(gesture.x - event.clientX, gesture.y - event.clientY) > 9) clearTimeout(gesture.hold);
+});
+days.addEventListener('pointerup', event => {
+  if (event.pointerId !== gesture?.id) return;
+  const { label, item, target, x, y } = gesture;
+  const dx = event.clientX - x;
+  const dy = event.clientY - y;
+  endGesture();
+  if (label) {
+    blockTap = true;
+    const dest = target?.dataset.date;
+    if (!dest || item.date === dest || dest < '1901-01-01' || dest > '2099-12-31') return;
+    const before = { ...item };
+    item.date = dest;
+    item.sample = false;
+    refresh();
+    notify('已移至 ' + titleFor(dest), () => { Object.assign(item, before); refresh(); });
+  } else if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+    blockTap = true;
+    goTo(shiftMonth(month, dx < 0 ? 1 : -1));
+  } else if (Math.hypot(dx, dy) > 12) blockTap = true;
+});
+days.addEventListener('pointercancel', endGesture);
+days.addEventListener('pointerleave', () => { if (!gesture?.label) endGesture(); });
+days.addEventListener('click', event => {
+  if (blockTap && event.detail) event.stopPropagation();
+  blockTap = false;
+}, true);
+window.addEventListener('blur', endGesture);
+</script>
+</body>
+</html>
