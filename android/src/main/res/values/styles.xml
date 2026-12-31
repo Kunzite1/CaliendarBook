@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日历笔记</string>
+    <color name="paper">#FCFBF6</color>
+    <color name="launcher_background">#F9EBD9</color>
+    <style name="CalendarThemeBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#BE4635</item>
+    </style>
+    <style name="CalendarTheme" parent="CalendarThemeBase"/>
+</resources>

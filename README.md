@@ -1,6 +1,6 @@
-# CaliendarBook
+# 日历笔记（CaliendarBook）
 
-竖屏月历手账的离线 HTML 交互原型，按 Redmi Note 12 Turbo 的 9∶20 屏幕比例预览。
+「日历笔记」是一款竖屏月历应用，支持 Android 和离线 HTML，按 Redmi Note 12 Turbo 的 9∶20 屏幕比例预览。
 
 - **电脑预览**　用浏览器打开 [demo/redmi.html](demo/redmi.html)，可以在原大和适应窗口之间切换。
 - **手机试用**　只需将 [preview/yuejian.html](preview/yuejian.html) 传到手机，用支持 JavaScript 的浏览器打开。
@@ -23,6 +23,14 @@
 
 记录只保存在当前浏览器的本地存储中。不同文件、路径或浏览器的数据可能不互通。新版首次打开时会复制同源旧版中有日期的记事和待办，保留旧版原始数据。部分手机文件预览器会限制脚本或存储，试用时请勿用它保存重要数据。
 
+## 应用图标
+
+图标是一张右下角微微卷起的日历，红色圆圈里的白勾代表已完成的待办。下图模拟圆角、圆形和单色主题，实际形状和主题色由桌面决定。
+
+![日历笔记桌面图标预览](preview/icon-preview.png)
+
+[SVG 源文件](demo/app-icon.svg) · [512 × 512 PNG](preview/app-icon.png) · [Android 矢量前景](android/src/main/res/drawable/ic_launcher_foreground.xml)
+
 ## 修改原型
 
-源文件在 `demo/`。修改 HTML、CSS 或 JavaScript 后，运行 `python3 demo/pack.py` 可重新生成手机单文件版，无需安装依赖。预览图为静态截图。
+源文件在 `demo/`。修改 HTML、CSS、JavaScript 或 SVG 图标后，运行 `python3 demo/pack.py` 可重新生成手机单文件版，无需安装依赖。预览图为静态截图。

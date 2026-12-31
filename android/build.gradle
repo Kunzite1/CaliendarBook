@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'com.kunzite1.caliendarbook'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.kunzite1.caliendarbook'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Package only the offline calendar. The USB test server and phone frame stay on the PC.
+def calendarAssets = layout.buildDirectory.dir('generated/calendarAssets')
+def bundleCalendar = tasks.register('bundleCalendar', Exec) {
+    inputs.files(fileTree('../demo') {
+        include 'index.html', 'app-icon.svg', 'style.css', 'app.js', 'calendar.js', 'icons.js', 'pack.py'
+    })
+    def html = calendarAssets.get().file('index.html').asFile
+    outputs.file(html)
+    commandLine 'python3', '../demo/pack.py', '--output', html
+}
+android.sourceSets.main.assets.srcDir(calendarAssets)
+tasks.named('preBuild').configure { dependsOn(bundleCalendar) }
